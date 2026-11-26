@@ -145,4 +145,43 @@ describe("TodoList", () => {
     });
     expect(screen.getByText("전체 1개")).toBeTruthy();
   });
+
+  it("전체 / 진행 중 / 완료 필터로 할 일 목록을 필터링한다", async () => {
+    render(<TodoList />);
+    await screen.findByText("GitHub에서 프로젝트 가져오기");
+
+    const allButton = screen.getByRole("button", { name: "전체" });
+    const activeButton = screen.getByRole("button", { name: "진행 중" });
+    const doneButton = screen.getByRole("button", { name: "완료" });
+
+    expect(allButton.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("GitHub에서 프로젝트 가져오기")).toBeTruthy();
+    expect(screen.getByText("VS Code에서 프로젝트 실행하기")).toBeTruthy();
+
+    fireEvent.click(activeButton);
+    expect(activeButton.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByText("GitHub에서 프로젝트 가져오기")).toBeNull();
+    expect(screen.getByText("VS Code에서 프로젝트 실행하기")).toBeTruthy();
+
+    fireEvent.click(doneButton);
+    expect(doneButton.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("GitHub에서 프로젝트 가져오기")).toBeTruthy();
+    expect(screen.queryByText("VS Code에서 프로젝트 실행하기")).toBeNull();
+
+    fireEvent.click(allButton);
+    expect(allButton.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("GitHub에서 프로젝트 가져오기")).toBeTruthy();
+    expect(screen.getByText("VS Code에서 프로젝트 실행하기")).toBeTruthy();
+  });
+
+  it("선택한 필터에 해당하는 항목이 없으면 안내 문구를 표시한다", async () => {
+    mockedGetTodos.mockResolvedValue([sampleTodos[1]]);
+
+    render(<TodoList />);
+    await screen.findByText("VS Code에서 프로젝트 실행하기");
+
+    fireEvent.click(screen.getByRole("button", { name: "완료" }));
+
+    expect(screen.getByText("완료된 할 일이 없습니다.")).toBeTruthy();
+  });
 });

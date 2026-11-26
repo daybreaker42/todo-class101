@@ -5,8 +5,17 @@ import { FormEvent, KeyboardEvent, useEffect, useState } from "react";
 import { createTodo, deleteTodo, getTodos, updateTodo } from "@/lib/api";
 import type { Todo } from "@/types/todo";
 
+type TodoFilter = "all" | "active" | "done";
+
+const FILTER_OPTIONS: { value: TodoFilter; label: string }[] = [
+  { value: "all", label: "전체" },
+  { value: "active", label: "진행 중" },
+  { value: "done", label: "완료" },
+];
+
 export default function TodoList() {
   const [todos, setTodos] = useState<Todo[]>([]);
+  const [filter, setFilter] = useState<TodoFilter>("all");
   const [newTitle, setNewTitle] = useState("");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -154,8 +163,19 @@ export default function TodoList() {
     }
   }
 
-  const visibleTodos = todos;
+  const visibleTodos = todos.filter((todo) => {
+    if (filter === "done") return todo.completed;
+    if (filter === "active") return !todo.completed;
+    return true;
+  });
   const completedCount = todos.filter((todo) => todo.completed).length;
+
+  const emptyMessage =
+    todos.length === 0
+      ? "등록된 할 일이 없습니다. 위 입력창에서 첫 할 일을 추가해 보세요."
+      : filter === "active"
+        ? "진행 중인 할 일이 없습니다."
+        : "완료된 할 일이 없습니다.";
 
   return (
     <section className="todo-card" aria-label="Todo List">
@@ -187,6 +207,22 @@ export default function TodoList() {
         </button>
       </form>
 
+      <div className="filter-bar" role="group" aria-label="할 일 필터">
+        {FILTER_OPTIONS.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            className={
+              filter === option.value ? "filter-button active" : "filter-button"
+            }
+            aria-pressed={filter === option.value}
+            onClick={() => setFilter(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+
       {errorMessage ? (
         <div className="error-banner" role="alert">
           {errorMessage}
@@ -196,9 +232,7 @@ export default function TodoList() {
       {loading ? (
         <div className="state-message">할 일 목록을 불러오는 중...</div>
       ) : visibleTodos.length === 0 ? (
-        <div className="state-message">
-          등록된 할 일이 없습니다. 위 입력창에서 첫 할 일을 추가해 보세요.
-        </div>
+        <div className="state-message">{emptyMessage}</div>
       ) : (
         <ul className="todo-list">
           {visibleTodos.map((todo) => {
